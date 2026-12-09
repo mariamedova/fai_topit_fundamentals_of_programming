@@ -105,12 +105,6 @@ flowchart TD
     storage --> exceptions
     models --> exceptions
 
-    style exceptions fill:#fdd,stroke:#900
-    style models fill:#dfd,stroke:#090
-    style storage fill:#ddf,stroke:#009
-    style services fill:#ffd,stroke:#990
-    style cli fill:#fdf,stroke:#909
-    style main fill:#eee,stroke:#333
 ```
 - `exceptions` не зависит ни от кого — на нём сходятся все модули.
 - `models` зависит только от `exceptions`.
