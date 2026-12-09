@@ -2,57 +2,72 @@
 
 ## 1. Диаграмма классов
 
-```
-                          ┌───────────────────────────────┐
-                          │            Course             │
-                          ├───────────────────────────────┤
-                          │ - _students: dict[str, Student]│
-                          │ - _labs: dict[str, Laboratory] │
-                          │ - _submissions: list[Submission]│
-                          ├───────────────────────────────┤
-                          │ + add_student()                │
-                          │ + get_student()                │
-                          │ + deactivate_student()         │
-                          │ + activate_student()           │
-                          │ + list_students(sort_by)       │
-                          │ + search_students(query)       │
-                          │ + add_lab()                    │
-                          │ + get_lab()                    │
-                          │ + list_labs()                  │
-                          │ + search_labs(query)           │
-                          │ + submit()                     │
-                          │ + add_submission_record()      │
-                          │ + get_submission()             │
-                          │ + accept_submission()          │
-                          │ + reject_submission()          │
-                          │ + submissions_of()             │
-                          │ + iter_submissions()           │
-                          │ + best_score()                 │
-                          │ + average_score()              │
-                          │ + missing_labs()               │
-                          │ + ranking()                    │
-                          │ + create_snapshot()            │
-                          │ + restore_snapshot()           │
-                          │ + __iter__() / __len__()       │
-                          │ + __contains__()               │
-                          └──────────────┬────────────────┘
-                                         │ композиция 1..*  1..*  1..*
-                 ┌───────────────────────┼───────────────────────┐
-                 ▼                       ▼                       ▼
-       ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-       │     Student      │    │   Laboratory     │    │   Submission     │
-       ├──────────────────┤    ├──────────────────┤    ├──────────────────┤
-       │ student_id: str  │    │ lab_id: str      │    │ student_id: str  │
-       │ full_name: str   │    │ title: str       │    │ laboratory_id: str│
-       │ group: str       │    │ description: str │    │ attempt: int     │
-       │ registered_at: dt│    │ max_score: float │    │ score: float     │
-       │ is_active: bool  │    │ deadline: date   │    │ submitted_at: dt │
-       ├──────────────────┤    │ tags: set[str]   │    │ comment: str     │
-       │ + validate()     │    ├──────────────────┤    │ status: str      │
-       └──────────────────┘    │ + validate()     │    │ max_score: float │
-                               └──────────────────┘    ├──────────────────┤
-                                                       │ + validate()     │
-                                                       └──────────────────┘
+```mermaid
+classDiagram
+    class Course {
+        -dict~str,Student~ _students
+        -dict~str,Laboratory~ _labs
+        -list~Submission~ _submissions
+        +add_student(id, name, group)
+        +get_student(id) Student
+        +deactivate_student(id)
+        +activate_student(id)
+        +list_students(sort_by) list
+        +search_students(q) list
+        +add_lab(id, title, desc, max, deadline, tags)
+        +get_lab(id) Laboratory
+        +search_labs(q) list
+        +submit(sid, lid, score, comment) Submission
+        +add_submission_record(...) Submission
+        +accept_submission(sid, lid, attempt)
+        +reject_submission(sid, lid, attempt, reason)
+        +best_score(sid, lid) float
+        +average_score(sid) float
+        +missing_labs(sid) list
+        +ranking() list
+        +create_snapshot() tuple
+        +restore_snapshot(snap)
+        +__iter__() Iterator
+        +__len__() int
+        +__contains__(id) bool
+    }
+
+    class Student {
+        +str student_id
+        +str full_name
+        +str group
+        +datetime registered_at
+        +bool is_active
+        +validate()
+    }
+
+    class Laboratory {
+        +str lab_id
+        +str title
+        +str description
+        +float max_score
+        +date deadline
+        +set~str~ tags
+        +validate()
+    }
+
+    class Submission {
+        +str student_id
+        +str laboratory_id
+        +int attempt
+        +float score
+        +datetime submitted_at
+        +str comment
+        +str status
+        +float max_score
+        +validate()
+    }
+
+    Course "1" *-- "0..*" Student : _students
+    Course "1" *-- "0..*" Laboratory : _labs
+    Course "1" *-- "0..*" Submission : _submissions
+    Submission ..> Student : student_id
+    Submission ..> Laboratory : laboratory_id
 ```
 
 Связи: `Course` **композирует** `Student`, `Laboratory`, `Submission`. При этом
@@ -67,31 +82,36 @@
 
 ## 2. Диаграмма зависимостей модулей
 
-```
-   ┌──────────────┐
-   │ __main__.py  │  (точка входа python -m course_tracker)
-   └──┬────────┬──┘
-      │        │
-      ▼        ▼
- ┌────────┐ ┌────────────┐
- │ cli.py │ │services.py │
- └──┬─────┘ └──┬────┬────┘
-    │          │    │
-    │          │    ▼
-    │          │ ┌──────────────┐
-    │          │ │ decorators.py│
-    │          │ └──────────────┘
-    │          ▼
-    │       ┌────────────┐
-    │       │ storage.py │
-    │       └──┬─────────┘
-    │          │
-    ▼          ▼
- ┌─────────────────┐    ┌──────────────┐
- │   models.py     │◄───│ exceptions.py│
- └─────────────────┘    └──────────────┘
-```
+```mermaid
+flowchart TD
+    main["__main__.py"]
+    cli["cli.py"]
+    services["services.py"]
+    storage["storage.py"]
+    decorators["decorators.py"]
+    models["models.py"]
+    exceptions["exceptions.py"]
 
+    main --> cli
+    main --> services
+    main --> storage
+    cli --> services
+    cli --> exceptions
+    services --> storage
+    services --> models
+    services --> decorators
+    services --> exceptions
+    storage --> models
+    storage --> exceptions
+    models --> exceptions
+
+    style exceptions fill:#fdd,stroke:#900
+    style models fill:#dfd,stroke:#090
+    style storage fill:#ddf,stroke:#009
+    style services fill:#ffd,stroke:#990
+    style cli fill:#fdf,stroke:#909
+    style main fill:#eee,stroke:#333
+```
 - `exceptions` не зависит ни от кого — на нём сходятся все модули.
 - `models` зависит только от `exceptions`.
 - `storage` — от `exceptions` и `models` (собирает объекты при загрузке).
@@ -270,12 +290,18 @@ def memory_profile(self) -> str:
 
 ## 7. Иерархия исключений
 
-```
-CourseTrackerError                    (базовое; ловится в CLI)
-├── ValidationError                   (нарушение инварианта модели)
-├── NotFoundError                     (студент/работа/попытка не найдены)
-├── DuplicateError                    (повторная регистрация id / попытки)
-└── StorageError                      (ошибка save/load; оборачивает OSError и JSONDecodeError)
+```mermaid
+classDiagram
+    class CourseTrackerError
+    class ValidationError
+    class NotFoundError
+    class DuplicateError
+    class StorageError
+
+    CourseTrackerError <|-- ValidationError
+    CourseTrackerError <|-- NotFoundError
+    CourseTrackerError <|-- DuplicateError
+    CourseTrackerError <|-- StorageError
 ```
 
 Правила использования:
